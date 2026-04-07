@@ -52,6 +52,10 @@ Aurene is a warm, mobile-first AI messaging web app. It feels like texting a car
 Located at: `artifacts/api-server/src/routes/openai/systemPrompt.ts`
 This is the heart of Aurene's personality — enforces warm tone, short responses, no lectures, no romance, ethical boundaries.
 
+## GitHub Integration Note
+
+The Replit GitHub OAuth connector (connector:ccfg_github_01K4B9XD3VRVD2F99YM91YTCAF) was attempted but the user's OAuth flow did not complete. To push to GitHub, use a Personal Access Token (repo scope) stored as the `GITHUB_TOKEN` secret, then run `git push` via shell.
+
 ## AI Integration
 
 Uses Replit AI Integrations for OpenAI access — no API key needed, billed to Replit credits.
