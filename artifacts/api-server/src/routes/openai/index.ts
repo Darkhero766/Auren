@@ -159,6 +159,10 @@ router.post("/openai/conversations/:id/messages", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
 
+    // Thoughtful pause — Aurene reads and composes before responding
+    const thinkingDelay = 1400 + Math.floor(Math.random() * 1600);
+    await new Promise((resolve) => setTimeout(resolve, thinkingDelay));
+
     let fullResponse = "";
 
     const stream = await openai.chat.completions.create({
