@@ -159,25 +159,24 @@ router.post("/openai/conversations/:id/messages", async (req, res) => {
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("Connection", "keep-alive");
 
-    // Thoughtful pause — Aurene reads and composes before responding
-    const thinkingDelay = 1400 + Math.floor(Math.random() * 1600);
-    await new Promise((resolve) => setTimeout(resolve, thinkingDelay));
+    const requestStart = Date.now();
 
-    let fullResponse = "";
-
-    const stream = await openai.chat.completions.create({
+    // Generate full response first (non-streaming) so we know the length
+    const completion = await openai.chat.completions.create({
       model: "gpt-5.2",
       max_completion_tokens: 8192,
       messages: chatMessages,
-      stream: true,
+      stream: false,
     });
 
-    for await (const chunk of stream) {
-      const content = chunk.choices[0]?.delta?.content;
-      if (content) {
-        fullResponse += content;
-        res.write(`data: ${JSON.stringify({ content })}\n\n`);
-      }
+    const fullResponse = completion.choices[0]?.message?.content ?? "";
+
+    // Simulate realistic typing time: ~42ms per character, min 1.2s, max 9s
+    const targetDelay = Math.min(Math.max(fullResponse.length * 42, 1200), 9000);
+    const elapsed = Date.now() - requestStart;
+    const remainingDelay = Math.max(0, targetDelay - elapsed);
+    if (remainingDelay > 0) {
+      await new Promise((resolve) => setTimeout(resolve, remainingDelay));
     }
 
     await db.insert(messages).values({
@@ -185,6 +184,18 @@ router.post("/openai/conversations/:id/messages", async (req, res) => {
       role: "assistant",
       content: fullResponse,
     });
+
+    // Stream the response in natural word-sized chunks so it trickles in
+    const words = fullResponse.split(" ");
+    let buffer = "";
+    for (let i = 0; i < words.length; i++) {
+      buffer += (i === 0 ? "" : " ") + words[i]!;
+      if (buffer.length >= 6 || i === words.length - 1) {
+        res.write(`data: ${JSON.stringify({ content: buffer })}\n\n`);
+        buffer = "";
+        await new Promise((resolve) => setTimeout(resolve, 28));
+      }
+    }
 
     res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
     res.end();
